@@ -1,200 +1,83 @@
-// PATHE Aurum Gala · page behaviour
-// 1. mobile menu  2. header shadow + active link  3. scroll reveal
-// 4. timeline animation  5. FAQ accordion  6. nomination form  7. footer year
+// PYALA website behaviour: FAQ, mobile menu, scroll animations, nomination form
+{
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const faqs=[
+ ['Who can apply?','Young Africans aged 18–30, or anyone that age working on an Africa-focused initiative, who has led something in the last 24 months.'],
+ ['Can I nominate someone else?','Yes. You can nominate yourself or another young leader.'],
+ ['Do I need a registered organisation?','No. We look at the impact of your work, not your status.'],
+ ['What evidence do I need?','A short impact statement, a 3–5 minute video, links to your work and people who can confirm it.'],
+ ['When do applications open?','Every February and March.']
+];
+$('#fq').innerHTML=faqs.map((f,i)=>`<div class="qa" data-rv><button type="button" aria-expanded="false" aria-controls="a${i}">${f[0]}<span class="pl" aria-hidden="true"></span></button><div class="an" id="a${i}"><div><p>${f[1]}</p></div></div></div>`).join('');
+$$('.qa button').forEach(b=>b.addEventListener('click',()=>{const q=b.parentElement,o=!q.classList.contains('op');$$('.qa').forEach(x=>{x.classList.remove('op');$('button',x).setAttribute('aria-expanded','false')});if(o){q.classList.add('op');b.setAttribute('aria-expanded','true')}}));
 
-(function () {
-  const header = document.getElementById('siteHeader');
-  const toggle = document.getElementById('menuToggle');
-  const menu = document.getElementById('mobileMenu');
+const hd=$('#hd'),mb=$('#mb');
+const setM=o=>{hd.classList.toggle('op',o);mb.setAttribute('aria-expanded',o);mb.setAttribute('aria-label',o?'Close menu':'Open menu')};
+mb.addEventListener('click',()=>setM(!hd.classList.contains('op')));
+$$('#dr a').forEach(a=>a.addEventListener('click',()=>setM(false)));
+document.addEventListener('click',e=>{if(!hd.contains(e.target))setM(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')setM(false)});
+addEventListener('scroll',()=>hd.classList.toggle('sh',scrollY>10),{passive:true});
 
-  /* ---------- 1. Mobile menu ---------- */
-  function setMenu(open) {
-    header.classList.toggle('menu-open', open);
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-  }
+if(typeof IntersectionObserver!=='undefined'){
+ const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const s=[...e.target.parentElement.children].filter(x=>x.hasAttribute('data-rv'));e.target.style.transitionDelay=Math.min(s.indexOf(e.target)*80,400)+'ms';e.target.classList.add('in');ro.unobserve(e.target)}}),{threshold:.12});
+ $$('[data-rv]').forEach(el=>ro.observe(el));
+ const so=new IntersectionObserver(es=>{if(es[0].isIntersecting){$('#stc').classList.add('in-view');so.disconnect()}},{threshold:.3});so.observe($('#stc'));
+ const lk=$$('.nl a:not(.btn)');const ao=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)lk.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});
+ lk.forEach(a=>{const s=$(a.getAttribute('href'));if(s)ao.observe(s)});
+}else{$$('[data-rv]').forEach(el=>el.classList.add('in'));$('#stc').classList.add('in-view')}
+/* ---- nomination form ---- */
+const cats=[
+ ['Education','Expanding access to learning','<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/>'],
+ ['Agriculture & Food','Food production and livelihoods','<path d="M12 21V10"/><path d="M12 14c-4 0-6-2.5-6-6 3.5 0 6 2 6 6zM12 11c0-3.5 2.5-6 6-6 0 3.5-2 6-6 6z"/>'],
+ ['AI & Technology','Tech that solves real problems','<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>'],
+ ['Climate','Practical environmental action','<path d="M12 3c4 4 6 7 6 10a6 6 0 01-12 0c0-3 2-6 6-10z"/>'],
+ ['Governance','Participation and accountability','<path d="M3 9l9-5 9 5"/><path d="M5 9v9M10 9v9M14 9v9M19 9v9M3 21h18"/>']
+];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('#c5').innerHTML=cats.map(c=>`<label class="opt"><input type="radio" name="cat" value="${esc(c[0])}"><span><svg viewBox="0 0 24 24" aria-hidden="true">${c[2]}</svg><span><b>${esc(c[0])}</b><br><small>${c[1]}</small></span></span></label>`).join('');
 
-  toggle.addEventListener('click', () => setMenu(!header.classList.contains('menu-open')));
-  menu.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
-  document.addEventListener('click', (e) => { if (!header.contains(e.target)) setMenu(false); });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && header.classList.contains('menu-open')) { setMenu(false); toggle.focus(); }
-  });
-  window.matchMedia('(min-width: 881px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
+const f=$('#nf'),steps=$$('.stp',f),pgs=$$('.pg',f),bk=$('#bk'),nx=$('#nx');
+let cur=0;
+const isOther=()=>f.type.value==='other';
+const show=i=>{cur=i;steps.forEach((s,j)=>s.classList.toggle('on',j===i));pgs.forEach((p,j)=>p.classList.toggle('on',j<=i));bk.hidden=i===0;nx.textContent=i===2?'Submit nomination':'Continue →';
+ if(i===2){$('#sum').innerHTML=`Nominating <b>${esc(f.nm.value)}</b> (${esc(f.ag.value)}, ${esc(f.co.value)}) for <b>${esc(f.cat.value)}</b>.`}};
+f.querySelectorAll('input[name=type]').forEach(r=>r.addEventListener('change',()=>{$('#nomr').classList.toggle('on',isOther());$('label[for=nm]').textContent=isOther()?'Nominee’s full name':'Your full name';$('label[for=ag]').textContent=isOther()?'Nominee’s age':'Your age';$('label[for=em]').textContent=isOther()?'Nominee’s email':'Your email'}));
+f.querySelectorAll('input[name=type]')[0].dispatchEvent(new Event('change'));
 
-  /* ---------- 2. Header shadow + active nav link ---------- */
-  const onScroll = () => header.classList.toggle('is-scrolled', window.scrollY > 8);
-  onScroll();
-  window.addEventListener('scroll', onScroll, { passive: true });
+const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+const rules={
+ nm:v=>v.trim().length>1?'':'Enter a full name.',
+ ag:v=>(+v>=18&&+v<=30)?'':'Nominees must be aged 18 to 30.',
+ co:v=>v.trim()?'':'Enter a country.',
+ em:v=>emailOk(v)?'':'Enter a valid email.',
+ yn:v=>!isOther()||v.trim().length>1?'':'Enter your name.',
+ ye:v=>!isOther()||emailOk(v)?'':'Enter a valid email.',
+ pj:v=>v.trim()?'':'Enter the project name.',
+ pr:v=>+v>0?'':'Enter roughly how many people.',
+ lk:v=>!v||/^https?:\/\/\S+\.\S+/.test(v)?'':'Enter a full link starting with https://',
+ sm:v=>v.trim().length>=40?'':'Tell us a little more (at least 40 characters).'
+};
+const check=name=>{const el=f[name],m=rules[name](el.value),fd=el.closest('.fd');fd.classList.toggle('bad',!!m);fd.querySelector('.er').textContent=m;el.setAttribute('aria-invalid',!!m);return !m};
+const stepFields=[['nm','ag','co','em','yn','ye'],[],['pj','pr','lk','sm']];
+Object.keys(rules).forEach(n=>f[n].addEventListener('input',()=>{if(f[n].closest('.fd').classList.contains('bad'))check(n)}));
+f.sm.addEventListener('input',()=>$('#cnt').textContent=f.sm.value.length+' / 600');
+f.addEventListener('change',e=>{if(e.target.name==='cat')$('#cer').textContent=''});
 
-  const hasIO = 'IntersectionObserver' in window;
-  const navLinks = document.querySelectorAll('.nav-link');
+f.addEventListener('submit',e=>{
+ e.preventDefault();
+ const res=stepFields[cur].map(check),bad=stepFields[cur][res.indexOf(false)];
+ if(bad){f[bad].focus();return}
+ if(cur===1&&!f.cat.value){$('#cer').textContent='Choose a category to continue.';return}
+ if(cur<2){show(cur+1);$('#nominate').scrollIntoView({behavior:'smooth'});return}
+ // TODO: send to backend (Formspree, Supabase, Google Sheets...)
+ f.hidden=true;$('#done').hidden=false;$('#dmsg').textContent=`Thank you. ${f.nm.value.trim()}'s nomination for ${f.cat.value} has been received. We’ll email next steps.`;$('#done').focus();
+});
+bk.addEventListener('click',()=>show(cur-1));
+$('#again').addEventListener('click',()=>{f.reset();$$('.fd',f).forEach(d=>{d.classList.remove('bad');d.querySelector('.er').textContent=''});$('#cnt').textContent='0 / 600';f.querySelectorAll('input[name=type]')[0].dispatchEvent(new Event('change'));f.hidden=false;$('#done').hidden=true;show(0);f.nm.focus()});
 
-  if (hasIO) {
-    // highlight the link for whichever section is in the middle of the screen
-    const linkFor = {};
-    navLinks.forEach((a) => { linkFor[a.getAttribute('href').slice(1)] = a; });
+// category cards pre-select the category
+$$('.ct').forEach((c,i)=>c.addEventListener('click',()=>{f.cat[i].checked=true;$('#cer').textContent=''}));
 
-    const sectionWatcher = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        navLinks.forEach((a) => a.classList.remove('is-active'));
-        const link = linkFor[entry.target.id];
-        if (link) link.classList.add('is-active');
-      });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-
-    Object.keys(linkFor).forEach((id) => {
-      const section = document.getElementById(id);
-      if (section) sectionWatcher.observe(section);
-    });
-  }
-
-  /* ---------- 3. Scroll reveal ---------- */
-  const revealEls = document.querySelectorAll('[data-reveal]');
-
-  if (hasIO) {
-    const revealWatcher = new IntersectionObserver((entries, obs) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        // small stagger for items that appear together (cards in a row)
-        const siblings = Array.from(entry.target.parentElement.children).filter((el) => el.hasAttribute('data-reveal'));
-        const index = Math.max(0, siblings.indexOf(entry.target));
-        entry.target.style.transitionDelay = Math.min(index * 80, 400) + 'ms';
-        entry.target.classList.add('is-visible');
-        // once it has arrived, hand the element back to its own hover transitions
-        setTimeout(() => {
-          entry.target.style.transitionDelay = '';
-          entry.target.removeAttribute('data-reveal');
-          entry.target.classList.remove('is-visible');
-        }, 1200);
-        obs.unobserve(entry.target);
-      });
-    }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
-
-    revealEls.forEach((el) => revealWatcher.observe(el));
-  } else {
-    revealEls.forEach((el) => el.classList.add('is-visible'));
-  }
-
-  /* ---------- 4. Timeline: steps rise in and the gold line draws ---------- */
-  const timeline = document.getElementById('timeline');
-  if (hasIO) {
-    const timelineWatcher = new IntersectionObserver((entries, obs) => {
-      if (entries.some((en) => en.isIntersecting)) { timeline.classList.add('in-view'); obs.disconnect(); }
-    }, { threshold: 0.25 });
-    timelineWatcher.observe(timeline.querySelector('.steps-card'));
-  } else {
-    timeline.classList.add('in-view');
-  }
-
-  /* ---------- 4b. Categories: area picker (accessible tabs) ---------- */
-  const tabs = Array.from(document.querySelectorAll('.area-tab'));
-
-  function selectTab(tab, moveFocus) {
-    tabs.forEach((t) => {
-      const on = t === tab;
-      t.setAttribute('aria-selected', String(on));
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute('aria-controls')).classList.toggle('is-active', on);
-    });
-    if (moveFocus) tab.focus();
-    // on phones, slide the chosen pill into view
-    tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
-  }
-
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => selectTab(tab, false));
-    // arrow keys move between areas, Home/End jump to first/last
-    tab.addEventListener('keydown', (e) => {
-      const keys = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
-      let next = null;
-      if (e.key in keys) next = tabs[(i + keys[e.key] + tabs.length) % tabs.length];
-      if (e.key === 'Home') next = tabs[0];
-      if (e.key === 'End') next = tabs[tabs.length - 1];
-      if (next) { e.preventDefault(); selectTab(next, true); }
-    });
-  });
-
-  // "Nominate in Education" etc. pre-selects that area in the form
-  document.querySelectorAll('[data-nominate]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const select = document.getElementById('area');
-      select.value = btn.dataset.nominate;
-      select.dispatchEvent(new Event('input'));
-    });
-  });
-
-  /* ---------- 5. FAQ accordion (one open at a time) ---------- */
-  const faqs = document.querySelectorAll('.faq');
-  faqs.forEach((faq) => {
-    const btn = faq.querySelector('.faq-q');
-    btn.addEventListener('click', () => {
-      const willOpen = !faq.classList.contains('is-open');
-      faqs.forEach((other) => {
-        other.classList.remove('is-open');
-        other.querySelector('.faq-q').setAttribute('aria-expanded', 'false');
-      });
-      if (willOpen) {
-        faq.classList.add('is-open');
-        btn.setAttribute('aria-expanded', 'true');
-      }
-    });
-  });
-
-  /* ---------- 6. Nomination form ---------- */
-  const form = document.getElementById('nominateForm');
-  const success = document.getElementById('formSuccess');
-  const again = document.getElementById('nominateAgain');
-
-  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  const phoneRe = /^\+?[\d\s()-]{7,}$/;
-
-  const rules = {
-    nomineeName: (v) => (v.trim().length >= 2 ? '' : 'Please enter the nominee’s full name.'),
-    nomineeContact: (v) => (emailRe.test(v.trim()) || phoneRe.test(v.trim()) ? '' : 'Enter a valid email or phone number.'),
-    area: (v) => (v ? '' : 'Choose an area of impact.'),
-    achievements: (v) => (v.trim().length >= 30 ? '' : 'Tell us a bit more (at least 30 characters).')
-  };
-
-  function checkField(field) {
-    const message = rules[field.name](field.value);
-    const wrapper = field.closest('.field');
-    wrapper.classList.toggle('has-error', Boolean(message));
-    wrapper.querySelector('.field-error').textContent = message;
-    field.setAttribute('aria-invalid', String(Boolean(message)));
-    return !message;
-  }
-
-  // re-check a field as the user fixes it
-  Object.keys(rules).forEach((name) => {
-    const field = form.elements[name];
-    field.addEventListener('input', () => { if (field.closest('.field').classList.contains('has-error')) checkField(field); });
-    field.addEventListener('blur', () => { if (field.value) checkField(field); });
-  });
-
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const fields = Object.keys(rules).map((name) => form.elements[name]);
-    const results = fields.map(checkField); // check every field so all errors show at once
-    const firstBad = fields[results.indexOf(false)];
-    if (firstBad) { firstBad.focus(); return; }
-
-    // TODO: send the nomination somewhere (Formspree, Google Sheets, Supabase or an API).
-    // const data = Object.fromEntries(new FormData(form));
-
-    form.hidden = true;
-    success.hidden = false;
-    success.focus();
-  });
-
-  again.addEventListener('click', () => {
-    form.reset();
-    success.hidden = true;
-    form.hidden = false;
-    form.elements.nomineeName.focus();
-  });
-
-  /* ---------- 7. Footer year ---------- */
-  document.getElementById('year').textContent = new Date().getFullYear();
-})();
+$('#yr').textContent=new Date().getFullYear();
+}
